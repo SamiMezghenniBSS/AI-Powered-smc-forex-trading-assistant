@@ -10,7 +10,7 @@ def test_default_settings() -> None:
     assert settings.app_name == "SMC Forex Trading Assistant"
     assert settings.app_env == "development"
     assert settings.api_v1_prefix == "/api/v1"
-    assert settings.market_data_provider == "unconfigured"
+    assert settings.market_data_provider == "mt5"
 
 
 def test_settings_normalize_log_level() -> None:

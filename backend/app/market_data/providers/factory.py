@@ -1,0 +1,13 @@
+from app.market_data.exceptions import ProviderUnavailableError
+from app.market_data.interfaces.provider import MarketDataProvider
+from app.market_data.providers.metatrader5 import MetaTrader5Provider
+
+
+def create_market_data_provider(provider_name: str) -> MarketDataProvider:
+    normalized_name = provider_name.strip().lower()
+    if normalized_name == "mt5":
+        return MetaTrader5Provider()
+    raise ProviderUnavailableError(
+        "No live market-data provider is configured. Set "
+        "MARKET_DATA_PROVIDER=mt5 to use the native Windows terminal."
+    )

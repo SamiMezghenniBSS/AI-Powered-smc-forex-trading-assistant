@@ -14,7 +14,7 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://smc:change-me@localhost:5432/smc_trading",
         validation_alias="DATABASE_URL",
     )
-    market_data_provider: Literal["unconfigured", "mt5"] = "unconfigured"
+    market_data_provider: Literal["unconfigured", "mt5"] = "mt5"
     market_data_cache_ttl_seconds: int = Field(default=60, ge=0)
     market_data_stale_seconds: int = Field(default=300, ge=1)
 
