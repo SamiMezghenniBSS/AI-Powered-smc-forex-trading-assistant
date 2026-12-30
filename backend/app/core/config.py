@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     market_data_provider: Literal["unconfigured", "mt5"] = "mt5"
     market_data_cache_ttl_seconds: int = Field(default=60, ge=0)
     market_data_stale_seconds: int = Field(default=300, ge=1)
+    llm_provider: Literal["disabled", "openai"] = "disabled"
+    llm_model: str = Field(default="gpt-4o-mini", min_length=1, max_length=128)
+    llm_timeout_seconds: float = Field(
+        default=30, gt=0, le=120, allow_inf_nan=False
+    )
+    openai_api_key: SecretStr | None = None
 
     @field_validator("log_level")
     @classmethod
