@@ -1,9 +1,16 @@
 from fastapi import APIRouter
 
-from app.api.routes import analysis, health, mt5, scanner
+from app.api.routes import (
+    analysis,
+    health,
+    mt5,
+    multi_timeframe,
+    scanner,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(analysis.router)
 api_router.include_router(scanner.router)
 api_router.include_router(mt5.router)
+api_router.include_router(multi_timeframe.router)

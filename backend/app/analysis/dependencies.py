@@ -3,8 +3,10 @@ from functools import lru_cache
 from fastapi import HTTPException
 
 from app.analysis.services.pipeline import MarketAnalysisPipeline
+from app.analysis.services.multi_timeframe import MultiTimeframeAnalysisService
 from app.analysis.services.smc_engine import SMCAnalysisEngine
 from app.core.config import get_settings
+from app.core.multi_timeframe_config import load_multi_timeframe_config
 from app.core.project_config import load_smc_config, load_watchlist_config
 from app.market_data.exceptions import ProviderUnavailableError
 from app.market_data.providers.factory import create_market_data_provider
@@ -40,6 +42,16 @@ def get_analysis_pipeline() -> MarketAnalysisPipeline:
 @lru_cache
 def get_scanner_service() -> ScannerService:
     return ScannerService(get_analysis_pipeline(), load_watchlist_config())
+
+
+@lru_cache
+def get_multi_timeframe_service() -> MultiTimeframeAnalysisService:
+    pipeline = get_analysis_pipeline()
+    return MultiTimeframeAnalysisService(
+        market_data=pipeline.market_data,
+        smc_engine=pipeline.smc_engine,
+        config=load_multi_timeframe_config(),
+    )
 
 
 def get_mt5_provider() -> MetaTrader5Provider:

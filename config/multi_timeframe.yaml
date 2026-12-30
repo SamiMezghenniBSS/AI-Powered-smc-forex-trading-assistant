@@ -1,0 +1,7 @@
+higher_timeframe: H4
+intermediate_timeframe: H1
+areas_timeframe: M15
+confirmation_timeframe: M5
+include_confirmation: true
+history_candles: 200
+minimum_candles: 20
