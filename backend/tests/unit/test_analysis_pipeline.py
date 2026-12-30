@@ -11,6 +11,7 @@ from app.analysis.services.pipeline import MarketAnalysisPipeline
 from app.core.project_config import WatchlistConfig
 from app.main import app
 from app.market_data.models import HistoricalDataResponse, MarketDataStatus, TimeFrame
+from app.market_data.models import OhlcCandle
 from app.scanner.service import ScannerService
 
 NOW = datetime(2026, 1, 1, 12, 6, tzinfo=timezone.utc)
@@ -63,6 +64,7 @@ def test_manual_pair_and_scanner_use_the_shared_analysis_pipeline() -> None:
 
     assert manual.status == AnalysisStatus.INCOMPLETE
     assert scan.status == AnalysisStatus.INCOMPLETE
+    assert manual.smc_analysis[0].status.value == "INSUFFICIENT_DATA"
     assert market_data.calls == [
         ("USDJPY", TimeFrame.M5),
         ("EURUSD", TimeFrame.M5),
@@ -91,6 +93,57 @@ def test_manual_analysis_api_uses_injected_pipeline() -> None:
     assert response.json()["status"] == "INCOMPLETE"
     assert response.json()["timeframes"][0]["status"] == "PROVIDER_UNAVAILABLE"
     assert market_data.calls == [("EURUSD", TimeFrame.M5)]
+
+
+def test_pipeline_adds_deterministic_smc_evidence_for_available_candles() -> None:
+    class AvailableMarketData:
+        async def get_historical_ohlc(
+            self,
+            symbol: str,
+            timeframe: TimeFrame,
+            start: datetime,
+            end: datetime,
+            limit: int | None,
+        ) -> HistoricalDataResponse:
+            candles = [
+                OhlcCandle(
+                    symbol=symbol,
+                    timeframe=timeframe,
+                    timestamp=NOW - timedelta(minutes=15 - 5 * index),
+                    open=prices[0],
+                    high=prices[1],
+                    low=prices[2],
+                    close=prices[3],
+                    volume=10,
+                )
+                for index, prices in enumerate(
+                    (
+                        (1.100, 1.102, 1.099, 1.101),
+                        (1.101, 1.105, 1.100, 1.104),
+                        (1.104, 1.106, 1.103, 1.105),
+                    )
+                )
+            ]
+            return HistoricalDataResponse(
+                status=MarketDataStatus.AVAILABLE,
+                symbol=symbol,
+                timeframe=timeframe,
+                candles=candles,
+                provider="fixture",
+                retrieved_at=NOW,
+            )
+
+    response = run(
+        MarketAnalysisPipeline(AvailableMarketData(), clock=lambda: NOW).analyze_pair(
+            "EURUSD",
+            [TimeFrame.M5],
+            NOW - timedelta(hours=1),
+            NOW,
+        )
+    )
+
+    assert response.smc_analysis[0].source == "fixture"
+    assert response.smc_analysis[0].fair_value_gaps.gaps[0].direction.value == "BULLISH"
 
 
 def test_application_startup_and_health_do_not_import_mt5(

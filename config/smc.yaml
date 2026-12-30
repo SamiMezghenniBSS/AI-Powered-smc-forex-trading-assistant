@@ -1,0 +1,7 @@
+swings:
+  left_bars: 2
+  right_bars: 2
+
+order_blocks:
+  search_window: 5
+  zone_boundary: FULL_RANGE

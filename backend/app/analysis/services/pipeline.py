@@ -3,6 +3,10 @@ from datetime import datetime, timezone
 from typing import Protocol
 
 from app.analysis.schemas import AnalysisStatus, PairAnalysisResponse
+from app.analysis.services.smc_engine import (
+    SMCAnalysisEngine,
+    insufficient_analysis,
+)
 from app.market_data.models import (
     HistoricalDataResponse,
     MarketDataStatus,
@@ -29,9 +33,11 @@ class MarketAnalysisPipeline:
         self,
         market_data: HistoricalMarketData,
         clock: Callable[[], datetime] | None = None,
+        smc_engine: SMCAnalysisEngine | None = None,
     ) -> None:
         self.market_data = market_data
         self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self.smc_engine = smc_engine or SMCAnalysisEngine()
 
     async def analyze_pair(
         self,
@@ -56,6 +62,29 @@ class MarketAnalysisPipeline:
             requested_at = requested_at.replace(tzinfo=timezone.utc)
         else:
             requested_at = requested_at.astimezone(timezone.utc)
+        smc_results = []
+        for result in results:
+            if result.status == MarketDataStatus.AVAILABLE:
+                smc_results.append(
+                    self.smc_engine.analyze(
+                        result.symbol,
+                        result.timeframe,
+                        result.candles,
+                        result.provider,
+                        requested_at,
+                    )
+                )
+            else:
+                smc_results.append(
+                    insufficient_analysis(
+                        result.symbol,
+                        result.timeframe,
+                        result.provider,
+                        requested_at,
+                        result.reason or f"Market data status is {result.status.value}.",
+                        self.smc_engine.config,
+                    )
+                )
         status = (
             AnalysisStatus.COMPLETE
             if results
@@ -67,4 +96,5 @@ class MarketAnalysisPipeline:
             status=status,
             requested_at=requested_at,
             timeframes=results,
+            smc_analysis=smc_results,
         )

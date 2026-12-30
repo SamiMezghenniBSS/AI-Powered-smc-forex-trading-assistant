@@ -10,6 +10,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.analysis.smc_schemas import SMCAnalysisResult
 from app.market_data.models import HistoricalDataResponse, TimeFrame
 from app.market_data.symbols import normalize_mt5_symbol
 
@@ -76,6 +77,7 @@ class PairAnalysisResponse(BaseModel):
     status: AnalysisStatus
     requested_at: datetime
     timeframes: list[HistoricalDataResponse]
+    smc_analysis: list[SMCAnalysisResult] = Field(default_factory=list)
 
 
 class ScanRequest(BaseModel):

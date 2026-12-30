@@ -3,8 +3,9 @@ from functools import lru_cache
 from fastapi import HTTPException
 
 from app.analysis.services.pipeline import MarketAnalysisPipeline
+from app.analysis.services.smc_engine import SMCAnalysisEngine
 from app.core.config import get_settings
-from app.core.project_config import load_watchlist_config
+from app.core.project_config import load_smc_config, load_watchlist_config
 from app.market_data.exceptions import ProviderUnavailableError
 from app.market_data.providers.factory import create_market_data_provider
 from app.market_data.providers.metatrader5 import MetaTrader5Provider
@@ -27,7 +28,13 @@ def get_analysis_pipeline() -> MarketAnalysisPipeline:
         cache_ttl_seconds=settings.market_data_cache_ttl_seconds,
         stale_after_seconds=settings.market_data_stale_seconds,
     )
-    return MarketAnalysisPipeline(market_data)
+    smc_config = load_smc_config().model_copy(
+        update={"stale_after_seconds": settings.market_data_stale_seconds}
+    )
+    return MarketAnalysisPipeline(
+        market_data,
+        smc_engine=SMCAnalysisEngine(smc_config),
+    )
 
 
 @lru_cache

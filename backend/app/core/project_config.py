@@ -5,6 +5,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.analysis.smc_schemas import SMCConfig
 from app.market_data.models import TimeFrame
 
 
@@ -87,3 +88,8 @@ def load_watchlist_config(path: Path | None = None) -> WatchlistConfig:
 def load_trading_config(path: Path | None = None) -> TradingConfig:
     config_path = path or _project_root() / "config" / "trading.yaml"
     return TradingConfig.model_validate(_load_yaml_mapping(config_path))
+
+
+def load_smc_config(path: Path | None = None) -> SMCConfig:
+    config_path = path or _project_root() / "config" / "smc.yaml"
+    return SMCConfig.model_validate(_load_yaml_mapping(config_path))
