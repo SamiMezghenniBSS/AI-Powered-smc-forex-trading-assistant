@@ -2,7 +2,8 @@
 # Review and configure these limits for the intended account before use.
 risk_limits:
   max_risk_per_trade_percent: 0.5
-  max_daily_loss_percent: 1.5
+  max_daily_risk_percent: 1.5
+  min_risk_reward_ratio: 2.0
+  max_concurrent_theoretical_positions: 3
   max_weekly_loss_percent: 3.0
-  max_open_positions: 2
   require_stop_loss: true

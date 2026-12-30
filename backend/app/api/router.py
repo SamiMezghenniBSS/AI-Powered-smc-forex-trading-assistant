@@ -5,6 +5,7 @@ from app.api.routes import (
     health,
     mt5,
     multi_timeframe,
+    risk,
     scanner,
 )
 
@@ -14,3 +15,4 @@ api_router.include_router(analysis.router)
 api_router.include_router(scanner.router)
 api_router.include_router(mt5.router)
 api_router.include_router(multi_timeframe.router)
+api_router.include_router(risk.router)

@@ -45,18 +45,27 @@ class WatchlistConfig(StrictConfigModel):
 
 
 class RiskLimits(StrictConfigModel):
-    max_risk_per_trade_percent: float = Field(gt=0, le=5)
-    max_daily_loss_percent: float = Field(gt=0, le=10)
-    max_weekly_loss_percent: float = Field(gt=0, le=20)
-    max_open_positions: int = Field(ge=1, le=10)
+    max_risk_per_trade_percent: float = Field(
+        default=0.5, gt=0, le=5, allow_inf_nan=False
+    )
+    max_daily_risk_percent: float = Field(
+        default=1.5, gt=0, le=10, allow_inf_nan=False
+    )
+    min_risk_reward_ratio: float = Field(
+        default=2.0, gt=0, le=100, allow_inf_nan=False
+    )
+    max_concurrent_theoretical_positions: int = Field(default=3, ge=1, le=10)
+    max_weekly_loss_percent: float = Field(
+        default=3.0, gt=0, le=20, allow_inf_nan=False
+    )
     require_stop_loss: bool = True
 
     @model_validator(mode="after")
     def validate_loss_limits(self) -> "RiskLimits":
-        if self.max_daily_loss_percent < self.max_risk_per_trade_percent:
-            raise ValueError("daily loss limit must be at least the per-trade risk limit")
-        if self.max_weekly_loss_percent < self.max_daily_loss_percent:
-            raise ValueError("weekly loss limit must be at least the daily loss limit")
+        if self.max_daily_risk_percent < self.max_risk_per_trade_percent:
+            raise ValueError("daily risk limit must be at least the per-trade risk limit")
+        if self.max_weekly_loss_percent < self.max_daily_risk_percent:
+            raise ValueError("weekly loss limit must be at least the daily risk limit")
         return self
 
 
