@@ -1,0 +1,21 @@
+watchlist:
+  - EURUSD
+  - GBPUSD
+  - USDJPY
+  - USDCHF
+  - USDCAD
+  - AUDUSD
+  - NZDUSD
+
+timeframes:
+  - H4
+  - H1
+  - M15
+  - M5
+
+scanner:
+  enabled: true
+  interval_minutes: 15
+  closed_candles_only: true
+  manual_analysis_enabled: true
+  automatic_order_execution_enabled: false

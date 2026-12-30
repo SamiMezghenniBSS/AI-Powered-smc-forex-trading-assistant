@@ -15,19 +15,11 @@ services:
       timeout: 5s
       retries: 5
 
-  api:
-    build: .
-    environment:
-      APP_NAME: ${APP_NAME:-SMC Forex Trading Assistant}
-      APP_ENV: ${APP_ENV:-development}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      API_V1_PREFIX: ${API_V1_PREFIX:-/api/v1}
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://smc:change-me@postgres:5432/smc_trading}
+  redis:
+    image: redis:7-alpine
+    profiles: ["cache"]
     ports:
-      - "8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
+      - "${REDIS_PORT:-6379}:6379"
 
 volumes:
   postgres_data:
