@@ -7,6 +7,8 @@ watchlist:
   - AUDUSD
   - NZDUSD
 
+symbol_mappings: {}
+
 timeframes:
   - H4
   - H1
@@ -16,6 +18,7 @@ timeframes:
 scanner:
   enabled: true
   interval_minutes: 15
+  setup_expiration_hours: 24
   closed_candles_only: true
   manual_analysis_enabled: true
   automatic_order_execution_enabled: false

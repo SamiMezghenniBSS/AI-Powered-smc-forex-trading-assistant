@@ -1,8 +1,9 @@
 from asyncio import Event, run, wait_for, create_task
 from datetime import datetime, timezone
 
-from app.analysis.schemas import AnalysisStatus, ScanResponse
+from app.analysis.schemas import AnalysisStatus
 from app.scanner.runner import ScheduledScanner
+from app.scanner.schemas import ScanResponse
 
 
 class RecordingScanner:
@@ -11,10 +12,14 @@ class RecordingScanner:
 
     async def scan_once(self):
         self.called.set()
+        completed_at = datetime.now(timezone.utc)
         return ScanResponse(
+            id="test-scan",
             status=AnalysisStatus.INCOMPLETE,
-            scanned_at=datetime.now(timezone.utc),
+            scanned_at=completed_at,
+            completed_at=completed_at,
             results=[],
+            setups_detected=0,
         )
 
 

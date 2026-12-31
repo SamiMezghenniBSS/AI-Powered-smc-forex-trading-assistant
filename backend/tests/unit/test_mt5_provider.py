@@ -253,6 +253,57 @@ def test_mt5_account_info_omits_account_identifiers_and_credentials(
     assert "private-server" not in account_json
 
 
+def test_mt5_risk_inputs_are_read_only_and_omit_account_identifiers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_terminal = diagnostic_terminal(
+        symbol_info=lambda symbol: SimpleNamespace(
+            name=symbol,
+            trade_contract_size=100_000,
+            trade_tick_size=0.00001,
+            trade_tick_value=1.0,
+            volume_step=0.01,
+            volume_min=0.01,
+            volume_max=100.0,
+        )
+    )
+    monkeypatch.setattr(metatrader5, "import_module", lambda name: fake_terminal)
+    provider = MetaTrader5Provider(clock=lambda: NOW)
+
+    inputs = run(provider.get_risk_inputs("EURUSD.a"))
+    serialized = inputs.model_dump_json()
+
+    assert inputs.balance == 10_000
+    assert inputs.account_currency == "USD"
+    assert inputs.contract_size == 100_000
+    assert inputs.tick_value_per_lot == 1.0
+    assert inputs.captured_at == NOW
+    assert "must-not-leak" not in serialized
+    assert "12345678" not in serialized
+    assert "private-server" not in serialized
+
+
+def test_mt5_rejects_inconsistent_risk_volume_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_terminal = diagnostic_terminal(
+        symbol_info=lambda symbol: SimpleNamespace(
+            name=symbol,
+            trade_contract_size=100_000,
+            trade_tick_size=0.00001,
+            trade_tick_value=1.0,
+            volume_step=0.01,
+            volume_min=1.0,
+            volume_max=0.1,
+        )
+    )
+    monkeypatch.setattr(metatrader5, "import_module", lambda name: fake_terminal)
+    provider = MetaTrader5Provider(clock=lambda: NOW)
+
+    with pytest.raises(InvalidMarketDataError, match="invalid account or symbol"):
+        run(provider.get_risk_inputs("EURUSD"))
+
+
 def test_mt5_lists_symbols_with_suffix_and_checks_selection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

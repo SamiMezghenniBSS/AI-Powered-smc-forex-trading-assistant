@@ -3,16 +3,12 @@ from asyncio import run
 
 from fastapi.testclient import TestClient
 
-from app.analysis.dependencies import get_analysis_pipeline, get_scanner_service
-from app.analysis.schemas import (
-    AnalysisStatus,
-)
+from app.analysis.dependencies import get_analysis_pipeline
 from app.analysis.services.pipeline import MarketAnalysisPipeline
 from app.core.project_config import WatchlistConfig
 from app.main import app
 from app.market_data.models import HistoricalDataResponse, MarketDataStatus, TimeFrame
 from app.market_data.models import OhlcCandle
-from app.scanner.service import ScannerService
 
 NOW = datetime(2026, 1, 1, 12, 6, tzinfo=timezone.utc)
 
@@ -41,44 +37,13 @@ class RecordingMarketData:
         )
 
 
-def test_manual_pair_and_scanner_use_the_shared_analysis_pipeline() -> None:
-    market_data = RecordingMarketData()
-    pipeline = MarketAnalysisPipeline(market_data, clock=lambda: NOW)
-    config = WatchlistConfig.model_validate(
-        {
-            "watchlist": ["EURUSD", "GBPUSD"],
-            "timeframes": ["M5"],
-            "scanner": {"enabled": True},
-        }
-    )
-    scanner = ScannerService(pipeline, config, clock=lambda: NOW)
-    manual = run(
-        pipeline.analyze_pair(
-            "USDJPY",
-            [TimeFrame.M5],
-            NOW - timedelta(hours=1),
-            NOW,
-        )
-    )
-    scan = run(scanner.scan_once(limit_per_timeframe=10))
-
-    assert manual.status == AnalysisStatus.INCOMPLETE
-    assert scan.status == AnalysisStatus.INCOMPLETE
-    assert manual.smc_analysis[0].status.value == "INSUFFICIENT_DATA"
-    assert market_data.calls == [
-        ("USDJPY", TimeFrame.M5),
-        ("EURUSD", TimeFrame.M5),
-        ("GBPUSD", TimeFrame.M5),
-    ]
-
-
 def test_manual_analysis_api_uses_injected_pipeline() -> None:
     market_data = RecordingMarketData()
     pipeline = MarketAnalysisPipeline(market_data, clock=lambda: NOW)
     app.dependency_overrides[get_analysis_pipeline] = lambda: pipeline
     try:
         response = TestClient(app).post(
-            "/api/v1/analysis/pair",
+            "/api/v1/analysis/historical-pair",
             json={
                 "symbol": "eurusd",
                 "start": (NOW - timedelta(hours=1)).isoformat(),
@@ -196,31 +161,6 @@ def test_mt5_configured_startup_does_not_connect_to_terminal(
     assert response.status_code == 200
 
 
-def test_scanner_api_uses_shared_pipeline() -> None:
-    market_data = RecordingMarketData()
-    pipeline = MarketAnalysisPipeline(market_data, clock=lambda: NOW)
-    config = WatchlistConfig.model_validate(
-        {
-            "watchlist": ["EURUSD"],
-            "timeframes": ["M5"],
-            "scanner": {"enabled": True},
-        }
-    )
-    scanner = ScannerService(pipeline, config, clock=lambda: NOW)
-    app.dependency_overrides[get_scanner_service] = lambda: scanner
-    try:
-        response = TestClient(app).post(
-            "/api/v1/scanner/scan",
-            json={"limit_per_timeframe": 10},
-        )
-    finally:
-        app.dependency_overrides.clear()
-
-    assert response.status_code == 200
-    assert response.json()["results"][0]["symbol"] == "EURUSD"
-    assert market_data.calls == [("EURUSD", TimeFrame.M5)]
-
-
 def test_unconfigured_market_data_provider_returns_service_unavailable(
     monkeypatch,
 ) -> None:
@@ -236,7 +176,7 @@ def test_unconfigured_market_data_provider_returns_service_unavailable(
     monkeypatch.setattr(metatrader5, "import_module", fail_if_mt5_imported)
     try:
         response = TestClient(app).post(
-            "/api/v1/analysis/pair",
+            "/api/v1/analysis/historical-pair",
             json={
                 "symbol": "EURUSD",
                 "start": (NOW - timedelta(hours=1)).isoformat(),

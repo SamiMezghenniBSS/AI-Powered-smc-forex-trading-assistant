@@ -47,7 +47,9 @@ class MultiTimeframeAnalysisService:
         self,
         symbol: str,
         as_of: datetime | None = None,
+        config: MultiTimeframeConfig | None = None,
     ) -> MultiTimeframeAnalysis:
+        effective_config = config or self.config
         normalized_symbol = normalize_mt5_symbol(symbol)
         now = normalize_aware_utc(self._clock(), "current time")
         cutoff = normalize_aware_utc(as_of, "as_of") if as_of is not None else now
@@ -55,19 +57,24 @@ class MultiTimeframeAnalysisService:
             raise InvalidMarketDataError("Multi-timeframe cutoff cannot be in the future")
 
         requests = [
-            self._fetch_timeframe(normalized_symbol, timeframe, cutoff)
-            for timeframe in self.config.requested_timeframes
+            self._fetch_timeframe(normalized_symbol, timeframe, cutoff, effective_config)
+            for timeframe in effective_config.requested_timeframes
         ]
         responses = await asyncio.gather(*requests)
         layers = [
-            self._analyze_timeframe(normalized_symbol, result, cutoff)
+            self._analyze_timeframe(
+                normalized_symbol,
+                result,
+                cutoff,
+                effective_config,
+            )
             for result in responses
         ]
         overview = build_overview(
             normalized_symbol,
             cutoff,
             layers,
-            self.config,
+            effective_config,
         )
         return MultiTimeframeAnalysis(
             symbol=normalized_symbol,
@@ -82,15 +89,16 @@ class MultiTimeframeAnalysisService:
         symbol: str,
         timeframe: TimeFrame,
         end: datetime,
+        config: MultiTimeframeConfig,
     ) -> HistoricalDataResponse:
         interval = timeframe_duration(timeframe)
-        start = end - interval * (self.config.history_candles * 3)
+        start = end - interval * (config.history_candles * 3)
         return await self.market_data.get_historical_ohlc(
             symbol=symbol,
             timeframe=timeframe,
             start=start,
             end=end,
-            limit=self.config.history_candles,
+            limit=config.history_candles,
         )
 
     def _analyze_timeframe(
@@ -98,8 +106,9 @@ class MultiTimeframeAnalysisService:
         symbol: str,
         response: HistoricalDataResponse,
         cutoff: datetime,
+        config: MultiTimeframeConfig,
     ) -> TimeframeAnalysis:
-        role = timeframe_role(response.timeframe, self.config)
+        role = timeframe_role(response.timeframe, config)
         required = role != TimeframeRole.CONFIRMATION
         source = response.provider
         candles = response.candles
@@ -138,10 +147,10 @@ class MultiTimeframeAnalysisService:
                 reason=response.reason,
             )
 
-        if len(candles) < self.config.minimum_candles:
+        if len(candles) < config.minimum_candles:
             reason = (
                 f"Received {len(candles)} closed candles; "
-                f"{self.config.minimum_candles} are required."
+                f"{config.minimum_candles} are required."
             )
             result = insufficient_analysis(
                 symbol,

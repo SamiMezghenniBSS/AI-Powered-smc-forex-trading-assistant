@@ -8,10 +8,13 @@ from app.analysis.services.smc_engine import SMCAnalysisEngine
 from app.core.config import get_settings
 from app.core.multi_timeframe_config import load_multi_timeframe_config
 from app.core.project_config import load_smc_config, load_watchlist_config
+from app.database.scanner_repository import SqlAlchemyScannerRepository
+from app.database.session import get_engine
 from app.market_data.exceptions import ProviderUnavailableError
 from app.market_data.providers.factory import create_market_data_provider
 from app.market_data.providers.metatrader5 import MetaTrader5Provider
 from app.market_data.services.historical import HistoricalMarketDataService
+from app.risk.dependencies import get_risk_management_engine
 from app.scanner.service import ScannerService
 
 
@@ -41,7 +44,19 @@ def get_analysis_pipeline() -> MarketAnalysisPipeline:
 
 @lru_cache
 def get_scanner_service() -> ScannerService:
-    return ScannerService(get_analysis_pipeline(), load_watchlist_config())
+    settings = get_settings()
+    risk_input_provider = (
+        MetaTrader5Provider()
+        if settings.market_data_provider == "mt5"
+        else None
+    )
+    return ScannerService(
+        analysis_service=get_multi_timeframe_service(),
+        config=load_watchlist_config(),
+        repository=SqlAlchemyScannerRepository(get_engine()),
+        risk_engine=get_risk_management_engine(),
+        risk_input_provider=risk_input_provider,
+    )
 
 
 @lru_cache

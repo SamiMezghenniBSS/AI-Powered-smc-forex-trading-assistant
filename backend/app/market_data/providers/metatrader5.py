@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from app.market_data.exceptions import InvalidMarketDataError, ProviderUnavailableError
 from app.market_data.interfaces.provider import MarketDataProvider
 from app.market_data.models import OhlcCandle, TimeFrame
+from app.market_data.schemas.broker import BrokerRiskInputs
 from app.market_data.schemas.mt5 import (
     MT5AccountInfo,
     MT5HealthResponse,
@@ -51,6 +52,16 @@ class MetaTrader5Provider(MarketDataProvider):
         return await asyncio.to_thread(
             self._with_terminal,
             self._read_account_info,
+        )
+
+    async def get_risk_inputs(self, symbol: str) -> BrokerRiskInputs:
+        try:
+            normalized_symbol = normalize_mt5_symbol(symbol)
+        except ValueError as exc:
+            raise InvalidMarketDataError(str(exc)) from exc
+        return await asyncio.to_thread(
+            self._with_terminal,
+            lambda mt5: self._read_risk_inputs(mt5, normalized_symbol),
         )
 
     async def get_available_symbols(
@@ -206,6 +217,36 @@ class MetaTrader5Provider(MarketDataProvider):
         except (AttributeError, TypeError, ValueError, ValidationError) as exc:
             raise InvalidMarketDataError(
                 "MetaTrader 5 returned invalid account information"
+            ) from exc
+
+    def _read_risk_inputs(self, mt5: Any, symbol: str) -> BrokerRiskInputs:
+        raw_account = mt5.account_info()
+        if raw_account is None:
+            raise ProviderUnavailableError(
+                "MetaTrader 5 did not return account information"
+            )
+        raw_symbol = mt5.symbol_info(symbol)
+        if raw_symbol is None:
+            raise InvalidMarketDataError(
+                f"MetaTrader 5 has no symbol specifications for {symbol}"
+            )
+        captured_at = normalize_aware_datetime(self._clock(), "current time")
+        try:
+            return BrokerRiskInputs(
+                balance=raw_account.balance,
+                account_currency=raw_account.currency,
+                contract_size=raw_symbol.trade_contract_size,
+                tick_size=raw_symbol.trade_tick_size,
+                tick_value_per_lot=raw_symbol.trade_tick_value,
+                volume_step=raw_symbol.volume_step,
+                minimum_volume=raw_symbol.volume_min,
+                maximum_volume=raw_symbol.volume_max,
+                captured_at=captured_at,
+                source="mt5",
+            )
+        except (AttributeError, TypeError, ValueError, ValidationError) as exc:
+            raise InvalidMarketDataError(
+                "MetaTrader 5 returned invalid account or symbol risk inputs"
             ) from exc
 
     def _read_symbols(

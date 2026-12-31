@@ -4,10 +4,15 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.analysis.multi_timeframe_schemas import MultiTimeframeStatus
-from app.analysis.dependencies import get_multi_timeframe_service
+from app.analysis.dependencies import get_scanner_service
 from app.analysis.services.multi_timeframe import MultiTimeframeAnalysisService
 from app.analysis.services.smc_engine import SMCAnalysisEngine
 from app.core.multi_timeframe_config import MultiTimeframeConfig
+from app.core.project_config import WatchlistConfig, load_trading_config
+from app.database.scanner_repository import SqlAlchemyScannerRepository
+from app.risk.engine import RiskManagementEngine
+from app.scanner.service import ScannerService
+from sqlalchemy import create_engine
 from app.main import app
 from app.market_data.exceptions import InvalidMarketDataError
 from app.market_data.models import (
@@ -334,7 +339,22 @@ def test_multi_timeframe_analysis_api_uses_configured_service() -> None:
             TimeFrame.M5: "BEARISH",
         }
     )
-    app.dependency_overrides[get_multi_timeframe_service] = lambda: analyzer
+    scanner = ScannerService(
+        analysis_service=analyzer,
+        config=WatchlistConfig.model_validate(
+            {
+                "watchlist": ["EURUSD"],
+                "timeframes": ["H4", "H1", "M15", "M5"],
+                "scanner": {"enabled": True},
+            }
+        ),
+        repository=SqlAlchemyScannerRepository(
+            create_engine("sqlite+pysqlite:///:memory:")
+        ),
+        risk_engine=RiskManagementEngine(load_trading_config().risk_limits),
+        clock=lambda: AS_OF,
+    )
+    app.dependency_overrides[get_scanner_service] = lambda: scanner
     try:
         response = TestClient(app).post(
             "/api/v1/analysis/multi-timeframe",

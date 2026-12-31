@@ -14,6 +14,7 @@ from app.analysis.smc_schemas import (
     SwingPoint,
 )
 from app.market_data.models import MarketDataStatus, OhlcCandle, TimeFrame
+from app.core.multi_timeframe_config import MultiTimeframeConfig
 
 
 class MultiTimeframeStatus(str, Enum):
@@ -40,9 +41,16 @@ class MultiTimeframeModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class AnalysisParameters(MultiTimeframeModel):
+    history_candles: int | None = Field(default=None, ge=20, le=5000)
+    minimum_candles: int | None = Field(default=None, ge=4, le=5000)
+
+
 class MultiTimeframeRequest(MultiTimeframeModel):
     symbol: str = Field(min_length=1, max_length=32)
     as_of: datetime | None = None
+    timeframe_config: MultiTimeframeConfig | None = None
+    analysis_parameters: AnalysisParameters | None = None
 
     @field_validator("symbol")
     @classmethod
@@ -57,6 +65,15 @@ class MultiTimeframeRequest(MultiTimeframeModel):
         if value.tzinfo is None:
             raise ValueError("as_of must include a timezone")
         return value.astimezone(timezone.utc)
+
+    def resolve_config(self, default: MultiTimeframeConfig) -> MultiTimeframeConfig:
+        values = (self.timeframe_config or default).model_dump()
+        if self.analysis_parameters is not None:
+            overrides = self.analysis_parameters.model_dump(exclude_unset=True)
+            values.update(
+                {key: value for key, value in overrides.items() if value is not None}
+            )
+        return MultiTimeframeConfig.model_validate(values)
 
 
 class TimeframeConflict(MultiTimeframeModel):

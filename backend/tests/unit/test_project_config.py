@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from app.core.project_config import (
     RiskLimits,
+    WatchlistConfig,
     load_smc_config,
     load_trading_config,
     load_watchlist_config,
@@ -32,9 +33,36 @@ def test_loads_watchlist_and_scanner_defaults() -> None:
     assert config.timeframes == ["H4", "H1", "M15", "M5"]
     assert config.scanner.enabled is True
     assert config.scanner.interval_minutes == 15
+    assert config.scanner.setup_expiration_hours == 24
     assert config.scanner.closed_candles_only is True
     assert config.scanner.manual_analysis_enabled is True
     assert config.scanner.automatic_order_execution_enabled is False
+    assert config.symbol_mappings == {}
+
+
+def test_watchlist_maps_a_pair_to_its_broker_suffix() -> None:
+    config = WatchlistConfig.model_validate(
+        {
+            "watchlist": ["EURUSD"],
+            "symbol_mappings": {"eurusd": "EURUSD.pro"},
+            "timeframes": ["H1"],
+            "scanner": {},
+        }
+    )
+
+    assert config.broker_symbol_for("EURUSD") == "EURUSD.pro"
+
+
+def test_watchlist_rejects_mappings_to_a_different_pair() -> None:
+    with pytest.raises(ValidationError, match="preserve the FX pair"):
+        WatchlistConfig.model_validate(
+            {
+                "watchlist": ["EURUSD"],
+                "symbol_mappings": {"EURUSD": "GBPUSD.a"},
+                "timeframes": ["H1"],
+                "scanner": {},
+            }
+        )
 
 
 def test_loads_configurable_risk_limits() -> None:

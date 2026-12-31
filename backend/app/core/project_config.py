@@ -16,6 +16,7 @@ class StrictConfigModel(BaseModel):
 class ScannerSettings(StrictConfigModel):
     enabled: bool = True
     interval_minutes: int = Field(default=15, ge=1)
+    setup_expiration_hours: int = Field(default=24, ge=1, le=720)
     closed_candles_only: Literal[True] = True
     manual_analysis_enabled: bool = True
     automatic_order_execution_enabled: Literal[False] = False
@@ -23,6 +24,7 @@ class ScannerSettings(StrictConfigModel):
 
 class WatchlistConfig(StrictConfigModel):
     watchlist: list[str] = Field(min_length=1)
+    symbol_mappings: dict[str, str] = Field(default_factory=dict)
     timeframes: list[TimeFrame] = Field(min_length=1)
     scanner: ScannerSettings
 
@@ -35,6 +37,34 @@ class WatchlistConfig(StrictConfigModel):
         if len(normalized) != len(set(normalized)):
             raise ValueError("watchlist entries must be unique")
         return normalized
+
+    @field_validator("symbol_mappings")
+    @classmethod
+    def validate_symbol_mappings(cls, mappings: dict[str, str]) -> dict[str, str]:
+        normalized: dict[str, str] = {}
+        for source, target in mappings.items():
+            pair = source.strip().upper()
+            if re.fullmatch(r"[A-Z]{6}", pair) is None:
+                raise ValueError("symbol mapping keys must be six-letter FX symbols")
+            broker_symbol = target.strip()
+            if re.fullmatch(r"[A-Za-z]{6}[A-Za-z0-9._-]{0,26}", broker_symbol) is None:
+                raise ValueError("broker symbols must be a six-letter pair with an optional suffix")
+            if broker_symbol[:6].upper() != pair:
+                raise ValueError("broker symbol mapping must preserve the FX pair")
+            if pair in normalized:
+                raise ValueError("symbol mapping keys must be unique")
+            normalized[pair] = broker_symbol[:6].upper() + broker_symbol[6:]
+        return normalized
+
+    @model_validator(mode="after")
+    def validate_mapping_watchlist(self) -> "WatchlistConfig":
+        unknown_symbols = set(self.symbol_mappings) - set(self.watchlist)
+        if unknown_symbols:
+            raise ValueError("symbol mappings must refer to symbols in the watchlist")
+        return self
+
+    def broker_symbol_for(self, symbol: str) -> str:
+        return self.symbol_mappings.get(symbol, symbol)
 
     @field_validator("timeframes")
     @classmethod
