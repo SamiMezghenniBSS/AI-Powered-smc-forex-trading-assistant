@@ -24,7 +24,8 @@ The foundation includes:
 - Forming candles are filtered both by the MT5 provider and the shared
   historical-data service. Normal Forex weekend closures are not treated as
   missing intraday bars.
-- Manual pair analysis and watchlist scans use one shared analysis pipeline.
+- Manual multi-timeframe analysis and watchlist scans use one shared analysis
+  service.
 - Deterministic market data exists only in test fixtures; the application has
   no synthetic-price provider.
 
@@ -133,6 +134,79 @@ unless supplied by the user and accepted by the risk engine as `VALID`; any
 shown levels are labeled `USER_PROPOSED`, not AI-generated signals. Conflicts,
 missing confirmations, or failed risk checks force `WAIT`.
 
+## Phase 7 hybrid scanner and manual review
+
+The automatic scanner analyzes every enabled database watchlist entry on the
+configured H4/H1/M15/M5 pipeline at a default 15-minute interval. The default
+seven-pair watchlist is in `config/watchlist.yaml`. `symbol_mappings` can map a
+canonical pair such as `EURUSD` to a broker suffix such as `EURUSD.pro`; the
+watchlist API also manages enabled state and mappings.
+
+A scan candidate is created only when H4 and H1 are aligned and the latest
+confirmed, closed M15 BOS has the same direction. M5 remains separate
+confirmation evidence and conflicts are never hidden. Candidate identity is
+based on the symbol, direction, and confirmed BOS, so repeated scans update
+the existing setup instead of creating duplicate alerts or history entries.
+Failures for an individual symbol are logged and returned with that scan;
+remaining symbols continue.
+
+The manual endpoints `POST /api/v1/analysis/pair` and
+`POST /api/v1/scanner/analyze` accept a symbol, optional `timeframe_config`,
+optional `analysis_parameters`, and optional `as_of`. They use the same
+multi-timeframe service and candidate rule as automatic scanning.
+`/api/v1/analysis/historical-pair` remains available for explicit date-range
+OHLC evidence requests.
+
+Setup states are persisted with analysis evidence and transitions:
+`DETECTED`, `WAITING_CONFIRMATION`, `CONFIRMED`, `INVALIDATED`, `EXPIRED`, and
+`REJECTED`. Pending setups expire after the configurable
+`scanner.setup_expiration_hours` (24 hours by default). A later opposite M15
+BOS invalidates an active candidate. Every `CONFIRMED` state requires an
+explicit call to `POST /api/v1/scanner/setups/{id}/confirm` with
+`confirm: true` and a user-proposed entry, stop-loss, take-profit, and risk
+percentage. The deterministic risk engine must return `VALID` first.
+
+The scanner never invents trade prices or risk percentages. Account balance
+and currency plus tick, contract, and volume specifications are obtained
+server-side through read-only MT5 account/symbol data and are not returned as
+raw account details. Daily theoretical risk and active theoretical-position
+count are computed from persisted, user-confirmed setups; they are not broker
+positions or evidence of execution. Missing MT5/specification data, currency
+conversion requirements, or other required risk inputs keep the setup waiting.
+A confirmed setup is only a human-approved theoretical review result; it does
+not place an order.
+
+Risk input provenance is explicit:
+
+- Entry, stop-loss, take-profit, and risk percentage come only from the user's
+  confirmation request.
+- Current balance and account currency come from read-only MT5 `account_info`.
+- Contract size, tick size/value, volume step, and minimum/maximum volume come
+  from read-only MT5 `symbol_info` for the mapped broker symbol. The MT5 tick
+  value is interpreted in the account/deposit currency; values are not
+  converted or inferred by the application.
+- Daily confirmed risk and current theoretical positions come from persisted
+  setup confirmation/status history.
+- The limits and reward/risk threshold come from `config/trading.yaml`.
+
+Confirmations are serialized within the running application process to prevent
+duplicate concurrent confirmation of the same setup. The current Phase 7
+deployment model is a single backend process; multi-worker/distributed risk
+reservation is future operational hardening.
+
+Scanner controls and retrieval endpoints:
+
+- `POST /api/v1/scanner/start` and `/stop`; `GET /api/v1/scanner/status`.
+- `GET` and `PUT /api/v1/scanner/watchlist`.
+- `POST /api/v1/scanner/scan` to trigger a scan; `GET
+  /api/v1/scanner/results/latest` to retrieve the latest persisted result.
+- `GET /api/v1/scanner/setups/history` for setup and transition history.
+
+PostgreSQL is required for scanner persistence. The SQLAlchemy scanner tables
+are initialized lazily on the first persistence request, so application
+startup and health checks still do not require a database or MT5 terminal.
+Unit tests use SQLite and deterministic market/risk fixtures.
+
 ## Architecture
 
 ```text
@@ -142,11 +216,12 @@ backend/
     core/         Pydantic settings, logging, YAML configuration
     market_data/  Provider contract, MT5 adapter, validation, and history
     analysis/     Deterministic beginner SMC and multi-timeframe evidence
-    scanner/      Watchlist scan orchestration and delayed scheduler
+    scanner/      Hybrid multi-timeframe scan, lifecycle, and scheduler
     agent/        LLM provider abstraction and grounded evidence explanation
     risk/         Deterministic setup validation and theoretical sizing
     trading/      Reserved; broker order execution is prohibited
-    database/     SQLAlchemy base and database session setup
+    database/     SQLAlchemy models, scanner repository, and session setup
+frontend/         Separate React/Vite application; no trading calculations
   tests/
     unit/
     integration/
@@ -169,7 +244,8 @@ starts supporting services; it does not run the backend or MT5.
 - FastAPI, Pydantic Settings, SQLAlchemy, and Psycopg.
 - Optional OpenAI SDK for grounded AI explanations; disabled by default.
 - PostgreSQL; optional Redis for future caching.
-- React and TypeScript are planned for a later frontend phase.
+- React, TypeScript, Vite, and TradingView Lightweight Charts power the
+  separate Phase 8 frontend in `frontend/`.
 
 ## Windows prerequisites
 
@@ -249,24 +325,50 @@ Open:
 - Swagger UI: <http://localhost:8000/docs>
 - ReDoc: <http://localhost:8000/redoc>
 - Manual pair evidence: `POST /api/v1/analysis/pair`
+- Historical OHLC evidence: `POST /api/v1/analysis/historical-pair`
 - Multi-timeframe overview: `POST /api/v1/analysis/multi-timeframe`
 - Risk setup validation: `POST /api/v1/risk/validate`
 - AI evidence explanation: `POST /api/v1/agent/analyze`
 - One-off watchlist scan: `POST /api/v1/scanner/scan`
 
 The configured scanner also runs on the configured interval when MT5 is
-selected. Its result collection uses the same pipeline as manual analysis.
-No broker execution or automatic entry signal is present.
+selected and enabled; it waits one interval before the first scheduled scan.
+Manual and automatic multi-timeframe analysis use the same service. No broker
+execution or automatic confirmation is present.
 
 Example manual request:
 
 ```json
 {
   "symbol": "EURUSD",
-  "start": "2026-12-29T00:00:00Z",
-  "end": "2026-12-30T00:00:00Z",
-  "timeframes": ["H4", "H1", "M15", "M5"],
-  "limit": 200
+  "timeframe_config": {
+    "higher_timeframe": "H4",
+    "intermediate_timeframe": "H1",
+    "areas_timeframe": "M15",
+    "confirmation_timeframe": "M5",
+    "include_confirmation": true,
+    "history_candles": 200,
+    "minimum_candles": 20
+  },
+  "analysis_parameters": {
+    "history_candles": 200,
+    "minimum_candles": 20
+  }
+}
+```
+
+An explicit human approval request includes proposed prices and risk:
+
+```json
+{
+  "proposal": {
+    "entry": 1.1,
+    "stop_loss": 1.099,
+    "take_profit": 1.102,
+    "risk_percent": 0.5
+  },
+  "acknowledge_timeframe_conflicts": false,
+  "confirm": true
 }
 ```
 
@@ -293,8 +395,8 @@ development password in `.env`; the example credentials are not for production.
 python -m pytest
 ```
 
-The tests use local deterministic provider fixtures and do not need a live
-database, MT5 terminal, broker account, or network connection.
+The tests use local deterministic provider fixtures and SQLite; they do not
+need PostgreSQL, an MT5 terminal, a broker account, or network access.
 
 ## Development roadmap
 
@@ -311,7 +413,52 @@ database, MT5 terminal, broker account, or network connection.
    calculations and explicit setup-validation outcomes; no order placement.
 6. **Phase 6 — AI analysis:** implemented behind a configurable provider;
    deterministic evidence and risk checks remain authoritative.
-7. **Phase 7 — Interface:** develop the future React/TypeScript client against
-   the read-only API.
-8. **Future:** persistence and operational hardening after the read-only
-   analysis pipeline is validated.
+7. **Phase 7 — Hybrid scanner:** implemented multi-timeframe watchlist scans,
+   manual analysis, persistent setup history, risk-gated human confirmation,
+   and scanner controls; no order execution.
+8. **Phase 8 — Dashboard:** React/TypeScript dashboard implemented against
+   the read-only API. It provides overview, scanner, pair analysis/chart,
+   setup review, watchlist management, and AI explanations.
+9. **Future:** authentication, database migrations, retention policies, and
+   operational hardening for the read-only analysis pipeline.
+
+## Phase 8 Forex SMC dashboard
+
+The React/Vite application is isolated under `frontend/` and communicates
+through typed clients with the FastAPI `/api/v1` endpoints. During development,
+Vite proxies `/api` to `http://127.0.0.1:8000`; run the backend and frontend in
+separate PowerShell terminals:
+
+```powershell
+# Terminal 1: repository root
+.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload
+
+# Terminal 2
+Set-Location frontend
+npm install
+npm run dev
+```
+
+Open <http://127.0.0.1:5173>. The dashboard includes service/scanner status,
+latest scan and setup activity, a filterable market table, manual
+multi-timeframe analysis, validated historical candlesticks and returned SMC
+overlays, setup lifecycle/risk review, and optional AI explanations. Setup
+confirmation sends the user's proposal to the existing deterministic risk
+engine; it never submits a broker order. Disconnected MT5 and missing analysis
+data are shown as unavailable rather than replaced with sample prices.
+
+The watchlist can be edited through the existing scanner API. Analysis
+timeframe preferences are stored in the browser and apply to manual analysis.
+The current backend has no settings-write API for changing server scan
+intervals, risk limits, or LLM provider/model configuration; those remain
+backend `config/` and environment settings. The dashboard does not expose
+provider credentials or passwords. It does not provide a direct edit field for
+those server-owned settings.
+
+Run frontend checks and create a production bundle:
+
+```powershell
+Set-Location frontend
+npm test
+npm run build
+```
