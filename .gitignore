@@ -1,4 +1,6 @@
 .env
+.env.local
+.env.*.local
 .venv/
 venv/
 __pycache__/
@@ -6,8 +8,10 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+coverage/
 .vscode/
 *.log
+npm-debug.log*
 dist/
 build/
 *.egg-info/
