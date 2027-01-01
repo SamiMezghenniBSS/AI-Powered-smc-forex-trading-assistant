@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <rect width="1440" height="900" fill="#F7F7F3"/>
+  <rect x="0" y="0" width="236" height="900" fill="#FFFFFF"/>
+  <rect x="235" y="0" width="1" height="900" fill="#DEE1DB"/>
+  <rect x="236" y="0" width="1204" height="64" fill="#FCFCF9"/>
+  <rect x="236" y="63" width="1204" height="1" fill="#DEE1DB"/>
+
+  <rect x="18" y="24" width="34" height="34" rx="8" fill="#467D70"/>
+  <path d="M28 47V37M35 47V31M42 47V34" stroke="#F7F7F3" stroke-width="3" stroke-linecap="round"/>
+  <text x="62" y="39" fill="#202421" font-family="sans-serif" font-size="16" font-weight="700">SMC Forex</text>
+  <text x="62" y="54" fill="#737A74" font-family="monospace" font-size="8" letter-spacing="1.4">MARKET INTELLIGENCE</text>
+
+  <text x="28" y="112" fill="#737A74" font-family="monospace" font-size="9" letter-spacing="1.2">WORKSPACE</text>
+  <g font-family="sans-serif" font-size="12">
+    <rect x="14" y="130" width="208" height="42" rx="7" fill="#EDF4F1"/>
+    <rect x="14" y="130" width="3" height="42" rx="2" fill="#467D70"/>
+    <circle cx="38" cy="151" r="7" fill="#467D70"/>
+    <text x="58" y="156" fill="#315F54" font-weight="600">Overview</text>
+
+    <circle cx="38" cy="204" r="7" fill="#AAB1AB"/>
+    <text x="58" y="209" fill="#5E665F">Market scanner</text>
+    <circle cx="38" cy="247" r="7" fill="#AAB1AB"/>
+    <text x="58" y="252" fill="#5E665F">Pair analysis</text>
+    <circle cx="38" cy="290" r="7" fill="#AAB1AB"/>
+    <text x="58" y="295" fill="#5E665F">Setup details</text>
+    <circle cx="38" cy="333" r="7" fill="#AAB1AB"/>
+    <text x="58" y="338" fill="#5E665F">Trade journal</text>
+    <circle cx="38" cy="376" r="7" fill="#AAB1AB"/>
+    <text x="58" y="381" fill="#5E665F">Settings</text>
+  </g>
+
+  <rect x="18" y="812" width="200" height="54" rx="7" fill="#F1F5F2" stroke="#CBD8D1"/>
+  <circle cx="40" cy="839" r="8" fill="#467D70"/>
+  <text x="58" y="836" fill="#315F54" font-family="sans-serif" font-size="10" font-weight="700">Read-only mode</text>
+  <text x="58" y="852" fill="#737A74" font-family="sans-serif" font-size="9">No broker execution</text>
+
+  <text x="274" y="39" fill="#737A74" font-family="sans-serif" font-size="11">Workspace</text>
+  <text x="344" y="39" fill="#B8BDB5" font-family="sans-serif" font-size="11">/</text>
+  <text x="360" y="39" fill="#202421" font-family="sans-serif" font-size="11" font-weight="600">Pair analysis</text>
+  <rect x="1312" y="17" width="94" height="30" rx="6" fill="#FFFFFF" stroke="#DEE1DB"/>
+  <circle cx="1330" cy="32" r="5" fill="#397A62"/>
+  <text x="1342" y="36" fill="#5E665F" font-family="sans-serif" font-size="10">Read-only</text>
+
+  <text x="274" y="104" fill="#737A74" font-family="monospace" font-size="9" letter-spacing="1">MANUAL REVIEW · SAME DETERMINISTIC PIPELINE</text>
+  <text x="274" y="139" fill="#202421" font-family="sans-serif" font-size="23" font-weight="700">Pair analysis</text>
+  <rect x="1248" y="112" width="158" height="30" rx="6" fill="#EDF4F1" stroke="#CBD8D1"/>
+  <text x="1267" y="131" fill="#315F54" font-family="monospace" font-size="9" font-weight="600">CLOSED CANDLES ONLY</text>
+
+  <rect x="274" y="158" width="1132" height="92" rx="8" fill="#FFFFFF" stroke="#DEE1DB"/>
+  <g font-family="sans-serif" font-size="9" fill="#737A74">
+    <text x="294" y="181">FOREX PAIR</text>
+    <text x="478" y="181">HIGHER TIMEFRAME</text>
+    <text x="665" y="181">INTERMEDIATE</text>
+    <text x="852" y="181">AREAS / SETUP</text>
+    <text x="1039" y="181">CONFIRMATION</text>
+  </g>
+  <g fill="#FFFFFF" stroke="#DEE1DB">
+    <rect x="294" y="192" width="164" height="38" rx="6"/>
+    <rect x="478" y="192" width="167" height="38" rx="6"/>
+    <rect x="665" y="192" width="167" height="38" rx="6"/>
+    <rect x="852" y="192" width="167" height="38" rx="6"/>
+    <rect x="1039" y="192" width="167" height="38" rx="6"/>
+  </g>
+  <g fill="#202421" font-family="monospace" font-size="11">
+    <text x="306" y="216">EUR/USD</text>
+    <text x="490" y="216">H4</text>
+    <text x="677" y="216">H1</text>
+    <text x="864" y="216">M15</text>
+    <text x="1051" y="216">M5</text>
+  </g>
+  <rect x="1226" y="192" width="154" height="38" rx="6" fill="#467D70"/>
+  <text x="1268" y="216" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="700">Analyze pair</text>
+
+  <rect x="274" y="270" width="405" height="554" rx="8" fill="#FFFFFF" stroke="#DEE1DB"/>
+  <text x="294" y="299" fill="#737A74" font-family="monospace" font-size="9" letter-spacing="1">MULTI-TIMEFRAME STRUCTURE</text>
+  <text x="294" y="330" fill="#202421" font-family="sans-serif" font-size="18" font-weight="700">EURUSD</text>
+  <rect x="587" y="308" width="72" height="24" rx="4" fill="#EDF4F1"/>
+  <text x="602" y="324" fill="#315F54" font-family="monospace" font-size="9" font-weight="600">BULLISH</text>
+
+  <g>
+    <rect x="294" y="354" width="88" height="74" rx="6" fill="#F8F9F6" stroke="#DEE1DB"/>
+    <rect x="390" y="354" width="88" height="74" rx="6" fill="#F8F9F6" stroke="#DEE1DB"/>
+    <rect x="486" y="354" width="88" height="74" rx="6" fill="#F8F9F6" stroke="#DEE1DB"/>
+    <rect x="582" y="354" width="77" height="74" rx="6" fill="#F8F9F6" stroke="#DEE1DB"/>
+  </g>
+  <g fill="#737A74" font-family="monospace" font-size="9">
+    <text x="307" y="373">H4</text><text x="403" y="373">H1</text><text x="499" y="373">M15</text><text x="595" y="373">M5</text>
+  </g>
+  <g fill="#397A62" font-family="sans-serif" font-size="10" font-weight="700">
+    <text x="307" y="397">BULLISH</text><text x="403" y="397">BULLISH</text><text x="499" y="397">NEUTRAL</text><text x="595" y="397">BULLISH</text>
+  </g>
+
+  <text x="294" y="466" fill="#737A74" font-family="monospace" font-size="9" letter-spacing="1">CONFIRMED SMC EVIDENCE</text>
+  <line x1="294" y1="480" x2="659" y2="480" stroke="#DEE1DB"/>
+  <g font-family="sans-serif" font-size="10">
+    <rect x="294" y="496" width="76" height="24" rx="4" fill="#EDF4F1"/>
+    <text x="306" y="512" fill="#315F54" font-family="monospace" font-size="9">H1 · BOS</text>
+    <text x="380" y="512" fill="#5E665F">Confirmed close beyond protected high</text>
+
+    <rect x="294" y="534" width="76" height="24" rx="4" fill="#F1F2EE"/>
+    <text x="306" y="550" fill="#667875" font-family="monospace" font-size="9">M15 · OB</text>
+    <text x="380" y="550" fill="#5E665F">Active bullish order-block candidate</text>
+
+    <rect x="294" y="572" width="76" height="24" rx="4" fill="#F3F1F5"/>
+    <text x="306" y="588" fill="#877A9A" font-family="monospace" font-size="9">M5 · FVG</text>
+    <text x="380" y="588" fill="#5E665F">Three-candle fair value gap</text>
+  </g>
+
+  <rect x="699" y="270" width="707" height="554" rx="8" fill="#FFFFFF" stroke="#DEE1DB"/>
+  <text x="721" y="299" fill="#737A74" font-family="monospace" font-size="9" letter-spacing="1">PRICE ACTION · SOURCE DATA</text>
+  <text x="721" y="327" fill="#202421" font-family="sans-serif" font-size="16" font-weight="700">Interactive chart</text>
+  <rect x="1238" y="304" width="142" height="32" rx="6" fill="#F8F9F6" stroke="#DEE1DB"/>
+  <text x="1284" y="325" fill="#202421" font-family="monospace" font-size="10">M15⌄</text>
+
+  <rect x="721" y="350" width="663" height="404" rx="6" fill="#FCFCF9" stroke="#DEE1DB"/>
+  <g stroke="#E9EBE5" stroke-width="1">
+    <line x1="721" y1="430" x2="1384" y2="430"/>
+    <line x1="721" y1="510" x2="1384" y2="510"/>
+    <line x1="721" y1="590" x2="1384" y2="590"/>
+    <line x1="721" y1="670" x2="1384" y2="670"/>
+  </g>
+  <g stroke="#C8CCC5" stroke-width="1">
+    <line x1="820" y1="350" x2="820" y2="754"/>
+    <line x1="940" y1="350" x2="940" y2="754"/>
+    <line x1="1060" y1="350" x2="1060" y2="754"/>
+    <line x1="1180" y1="350" x2="1180" y2="754"/>
+    <line x1="1300" y1="350" x2="1300" y2="754"/>
+  </g>
+
+  <rect x="730" y="580" width="645" height="86" rx="2" fill="#877A9A" fill-opacity="0.10"/>
+  <rect x="730" y="580" width="645" height="86" rx="2" fill="none" stroke="#877A9A" stroke-dasharray="4 4"/>
+
+  <g>
+    <line x1="760" y1="612" x2="760" y2="664" stroke="#397A62" stroke-width="2"/>
+    <rect x="754" y="622" width="12" height="28" rx="2" fill="#397A62"/>
+    <line x1="792" y1="590" x2="792" y2="650" stroke="#397A62" stroke-width="2"/>
+    <rect x="786" y="602" width="12" height="34" rx="2" fill="#397A62"/>
+    <line x1="824" y1="604" x2="824" y2="665" stroke="#9A5C5A" stroke-width="2"/>
+    <rect x="818" y="618" width="12" height="30" rx="2" fill="#9A5C5A"/>
+    <line x1="856" y1="578" x2="856" y2="642" stroke="#397A62" stroke-width="2"/>
+    <rect x="850" y="592" width="12" height="36" rx="2" fill="#397A62"/>
+    <line x1="888" y1="566" x2="888" y2="628" stroke="#397A62" stroke-width="2"/>
+    <rect x="882" y="576" width="12" height="38" rx="2" fill="#397A62"/>
+    <line x1="920" y1="552" x2="920" y2="622" stroke="#9A5C5A" stroke-width="2"/>
+    <rect x="914" y="574" width="12" height="32" rx="2" fill="#9A5C5A"/>
+    <line x1="952" y1="536" x2="952" y2="608" stroke="#397A62" stroke-width="2"/>
+    <rect x="946" y="550" width="12" height="42" rx="2" fill="#397A62"/>
+    <line x1="984" y1="548" x2="984" y2="614" stroke="#397A62" stroke-width="2"/>
+    <rect x="978" y="558" width="12" height="38" rx="2" fill="#397A62"/>
+  </g>
+
+  <circle cx="952" cy="536" r="6" fill="#997645"/>
+  <text x="944" y="523" fill="#997645" font-family="monospace" font-size="9" font-weight="700">SH</text>
+  <line x1="1040" y1="510" x2="1040" y2="754" stroke="#467D70" stroke-width="1" stroke-dasharray="3 5"/>
+  <rect x="1022" y="500" width="36" height="20" rx="4" fill="#467D70"/>
+  <text x="1029" y="514" fill="#FFFFFF" font-family="monospace" font-size="9" font-weight="700">BOS</text>
+
+  <g font-family="sans-serif" font-size="9" fill="#737A74">
+    <circle cx="742" y="0" r="0"/>
+  </g>
+
+  <text x="721" y="776" fill="#737A74" font-family="monospace" font-size="9">12 OCT</text>
+  <text x="858" y="776" fill="#737A74" font-family="monospace" font-size="9">13 OCT</text>
+  <text x="995" y="776" fill="#737A74" font-family="monospace" font-size="9">14 OCT</text>
+  <text x="1132" y="776" fill="#737A74" font-family="monospace" font-size="9">15 OCT</text>
+  <text x="1269" y="776" fill="#737A74" font-family="monospace" font-size="9">16 OCT</text>
+
+  <g font-family="sans-serif" font-size="9" fill="#5E665F">
+    <circle cx="724" cy="806" r="4" fill="#997645"/><text x="734" y="810">Swing</text>
+    <circle cx="790" cy="806" r="4" fill="#397A62"/><text x="800" y="810">BOS</text>
+    <circle cx="840" cy="806" r="4" fill="#97743D"/><text x="850" y="810">CHoCH</text>
+    <rect x="906" y="802" width="8" height="8" fill="#6F7F9A"/><text x="920" y="810">Order block</text>
+    <rect x="1004" y="802" width="8" height="8" fill="#877A9A"/><text x="1018" y="810">Fair value gap</text>
+  </g>
+</svg>
