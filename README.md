@@ -207,6 +207,90 @@ are initialized lazily on the first persistence request, so application
 startup and health checks still do not require a database or MT5 terminal.
 Unit tests use SQLite and deterministic market/risk fixtures.
 
+## Phase 9 historical backtesting
+
+`POST /api/v1/backtesting/run` replays historical candles chronologically and
+returns a structured report. `GET /api/v1/backtesting/reports/{report_id}`
+retrieves a report while it remains in the current backend process (the most
+recent 100 reports are retained; reports are not persisted across restarts).
+Both endpoints are available in the FastAPI `/docs` interface.
+
+The default multi-timeframe roles are H4/H1/M15/M5, with M5 used as the
+execution timeframe. Each timeframe must have validated historical candles for
+the requested range. Setups are detected from closed M5 BOS/CHOCH evidence,
+must agree with the existing multi-timeframe directional analysis, and are
+validated by the existing risk engine. A valid setup enters no earlier than the
+next M5 candle's open. No setup automatically becomes a trade: risk failures,
+timeframe conflicts, missing confirmed stops, invalid next-bar entries, and
+setups without a later entry candle are recorded as rejected or expired.
+For each BOS/CHOCH, the stop is the latest opposing swing already confirmed
+before the break candle; the target is derived from the configured risk/reward
+multiple. A new report is for one symbol, grouped by that symbol, its execution
+timeframe, and BOS/CHOCH setup type.
+The backtester reads through the configured `MarketDataProvider` and validates
+symbol/timeframe identity, continuity, and candle closes; it does not apply the
+live-analysis staleness cutoff to a historical range.
+
+To run a backtest, start the API with a configured historical market-data
+provider (for example, native Windows MT5 with `MARKET_DATA_PROVIDER=mt5`), then
+submit a request. Supply account and broker symbol specifications captured no
+later than the backtest start; the engine does not infer historic pip/tick
+values or currency conversion. The following PowerShell illustrates the
+request shape; replace the sample account and instrument values with verified
+historical inputs for the selected symbol and period:
+
+```powershell
+$body = @{
+  symbol = "EURUSD"
+  start = "2024-01-01T00:00:00Z"
+  end = "2024-02-01T00:00:00Z"
+  risk_percent = 0.5
+  target_risk_reward_ratio = 2.0
+  spread_price = 0.0001
+  slippage_price = 0.00002
+  commission_per_lot_per_side = 0
+  account = @{
+    balance = 10000
+    currency = "USD"
+    captured_at = "2023-12-31T23:59:00Z"
+    source = "operator-provided historical snapshot"
+  }
+  symbol_specifications = @{
+    contract_size = 100000
+    tick_size = 0.0001
+    tick_value_per_lot = 1
+    tick_value_currency = "USD"
+    volume_step = 0.01
+    minimum_volume = 0.01
+    maximum_volume = 100
+    captured_at = "2023-12-31T23:59:00Z"
+    source = "operator-provided historical broker specifications"
+  }
+} | ConvertTo-Json -Depth 8
+$report = Invoke-RestMethod `
+  -Uri "http://localhost:8000/api/v1/backtesting/run" `
+  -Method Post -ContentType "application/json" -Body $body
+$report.metrics
+Invoke-RestMethod `
+  -Uri "http://localhost:8000/api/v1/backtesting/reports/$($report.report_id)"
+```
+
+Spread, slippage, commission, risk percentage, and target risk/reward ratio are
+explicit request inputs (zero cost values must be stated when applicable).
+The shared risk engine's theoretical size is capped down for configured
+slippage and round-turn commission before a simulated entry.
+
+Spread and slippage are price units. Historical OHLC is treated as bid data;
+the model applies spread and adverse slippage to simulated fills and charges
+commission per lot per side. If one OHLC candle touches both stop and target,
+the stop is assumed first. Trades still open at the end of the data are
+liquidated at the last available close with adverse costs. Reports include
+setup decisions, trade-by-trade results, metrics and grouped metrics, equity
+curve, actual candle ranges, execution assumptions, and simulation limitations.
+OHLC bars cannot establish exact intrabar price ordering, and account/spec
+values and transaction costs are assumed constant over the historical period.
+Backtesting is hypothetical only; it performs no broker execution.
+
 ## Architecture
 
 ```text
